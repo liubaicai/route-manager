@@ -1,4 +1,5 @@
 using Microsoft.Win32;
+using System.IO;
 
 namespace RouteManager.Services;
 
@@ -20,7 +21,7 @@ public static class AutoStartService
 
         if (enable)
         {
-            var exePath = Environment.ProcessPath ?? System.Reflection.Assembly.GetExecutingAssembly().Location;
+            var exePath = Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "RouteManager.exe");
             key.SetValue(AppName, $"\"{exePath}\" --minimized");
         }
         else

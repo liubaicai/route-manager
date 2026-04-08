@@ -1,5 +1,7 @@
-﻿using System.Drawing;
+﻿using System.Diagnostics;
+using System.Drawing;
 using System.Text;
+using System.Threading;
 using System.Windows;
 using Forms = System.Windows.Forms;
 
@@ -7,11 +9,22 @@ namespace RouteManager;
 
 public partial class App : System.Windows.Application
 {
+    private static Mutex? _mutex;
     private Forms.NotifyIcon? _trayIcon;
     private MainWindow? _mainWindow;
 
     private void Application_Startup(object sender, StartupEventArgs e)
     {
+        _mutex = new Mutex(true, "RouteManager_SingleInstance_F4A7B3C1", out bool createdNew);
+
+        if (!createdNew)
+        {
+            // Another instance is running — activate it and exit
+            ActivateExistingInstance();
+            Shutdown();
+            return;
+        }
+
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
         _mainWindow = new MainWindow();
 
@@ -23,6 +36,26 @@ public partial class App : System.Windows.Application
             _mainWindow.Show();
         }
     }
+
+    private static void ActivateExistingInstance()
+    {
+        var current = Process.GetCurrentProcess();
+        foreach (var process in Process.GetProcessesByName(current.ProcessName))
+        {
+            if (process.Id != current.Id && process.MainWindowHandle != IntPtr.Zero)
+            {
+                SetForegroundWindow(process.MainWindowHandle);
+                ShowWindow(process.MainWindowHandle, 9); // SW_RESTORE
+                break;
+            }
+        }
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(IntPtr hWnd);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
 
     private void SetupTrayIcon()
     {
